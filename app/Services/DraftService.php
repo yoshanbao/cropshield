@@ -9,12 +9,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DraftService
 {
     public function current(string $userId): Draft
     {
-        return Draft::firstOrCreate(['user_id' => $userId], ['data' => ['submission_id' => (string) Str::uuid(), 'crop' => 'Rice', 'observed_on' => today()->toDateString(), 'mode' => 'live', 'sample_label' => 'Plant 01']]);
+        return Draft::firstOrCreate(['user_id' => $userId], ['data' => ['submission_id' => (string) Str::uuid(), 'crop' => 'Corn', 'observed_on' => today()->toDateString(), 'mode' => 'live', 'sample_label' => 'Plant 01']]);
     }
 
     public function save(Request $request): Draft
@@ -34,7 +35,6 @@ class DraftService
             'photo' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             'mode' => ['required', Rule::in(['live', 'demo'])],
             'scenario' => ['nullable', Rule::in(['supported', 'unclear', 'service-error', 'outside'])],
-            'demo_kind' => ['nullable', Rule::in(['Disease', 'Pest'])],
         ]);
         abort_if($data['mode'] === 'demo' && (! $request->user()->is_demo || ! DemoAccess::allowed($request)), 403);
         unset($data['photo']);
@@ -45,7 +45,7 @@ class DraftService
         // Sample images originate only from the server's Load example action.
         $data['sample_photo'] = $data['mode'] === 'demo' ? ($draft->data['sample_photo'] ?? null) : null;
         $prior = $draft->data;
-        if ($this->fingerprint($data) === ($prior['result_fingerprint'] ?? null)) {
+        if ($this->resultFor($prior) && $this->fingerprint($data) === ($prior['result_fingerprint'] ?? null)) {
             $data['result'] = $prior['result'];
             $data['result_fingerprint'] = $prior['result_fingerprint'];
         }
@@ -63,6 +63,23 @@ class DraftService
             'observed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'photo_id' => ['required_without:sample_photo'],
         ], ['photo_id.required_without' => 'Add a crop photo before continuing.'])->validate();
+
+        if (! empty($data['sample_photo']) && $data['sample_photo'] !== config('cropshield.demo_samples')[$data['crop']]['first']) {
+            throw ValidationException::withMessages([
+                'crop' => 'Choose the crop shown in the sample or upload your own photo.',
+            ]);
+        }
+    }
+
+    public function resultFor(array $data): ?array
+    {
+        if (! array_key_exists($data['crop'] ?? '', config('cropshield.crops')) ||
+            ($data['result']['guidance']['kind'] ?? 'Disease') !== 'Disease' ||
+            (! empty($data['sample_photo']) && $data['sample_photo'] !== (config('cropshield.demo_samples')[$data['crop']]['first'] ?? null))) {
+            return null;
+        }
+
+        return $data['result'] ?? null;
     }
 
     public function fingerprint(array $data): string
@@ -73,7 +90,7 @@ class DraftService
             $data['crop'] ?? '', trim($data['symptoms'] ?? ''),
             $data['photo_id'] ?? '', $data['sample_photo'] ?? '', $mode,
             $mode === 'demo' ? ($data['scenario'] ?? 'supported') : '',
-            $mode === 'demo' ? ($data['demo_kind'] ?? 'Disease') : '',
+            $mode === 'demo' ? 'Disease' : '',
         ]));
     }
 

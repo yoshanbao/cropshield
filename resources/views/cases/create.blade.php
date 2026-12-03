@@ -1,7 +1,7 @@
 <x-layout title="Check crop">
     <div class="mb-7">
         <h1 class="page-title">Check your crop</h1>
-        <p class="mt-2 text-stone-600">Photograph the problem. Record what you see.</p>
+        <p class="mt-2 text-stone-600">Screen corn or eggplant and record what you see.</p>
     </div>
     @if ($result)
         <x-alert>Your screening result is ready—continue saving this case. <a href="#result" class="text-link">View
@@ -19,7 +19,7 @@
                 </p>
                 <section class="mb-7">
                     <h2 class="step-title"><span>1</span>Add a photo <span class="text-red-700">*</span></h2>
-                    <p class="mb-4 text-sm text-stone-600">Show the affected part or the insect clearly.</p>
+                    <p class="mb-4 text-sm text-stone-600">Show the affected part of the plant clearly.</p>
                     @php $photoUrl = !empty($draft['photo_id']) ? route('photos.show', $draft['photo_id']) : (!empty($draft['sample_photo']) ? asset('images/'.$draft['sample_photo']) : ''); @endphp
                     <div id="photo-preview"
                         class="mb-4 overflow-hidden rounded-xl border border-stone-200 {{ $photoUrl ? '' : 'hidden' }}">
@@ -50,18 +50,21 @@
                 </section>
                 <section class="border-t border-stone-200 pt-6">
                     <h2 class="step-title"><span>2</span>Select crop</h2>
-                    <x-select-field label="Crop" name="crop" :options="config('cropshield.crops')" :value="$draft['crop'] ?? 'Rice'" required
+                    @if (!array_key_exists($draft['crop'] ?? '', config('cropshield.crops')))
+                        <p class="mb-3 text-sm text-stone-600">Your draft was for {{ $draft['crop'] ?? 'an earlier crop' }}. Discard it to start a corn or eggplant case.</p>
+                    @endif
+                    <x-select-field label="Crop" name="crop" :options="config('cropshield.crops')" :value="$draft['crop'] ?? ''" placeholder="Choose corn or eggplant" required
                         data-analysis-input />
                 </section>
                 <section class="border-t border-stone-200 pt-6">
                     <h2 class="step-title"><span>3</span>Record the observation</h2>
                     <x-input-field label="Visible symptoms" name="symptoms" type="textarea" :value="$draft['symptoms'] ?? ''" required
-                        maxlength="2000" placeholder="e.g. Brown spots on lower leaves; small insects underneath."
+                        maxlength="2000" placeholder="e.g. Small brown spots on lower leaves."
                         data-analysis-input />
                     <div class="grid gap-x-5 md:grid-cols-2">
                         <x-input-field label="Plant or area label" name="area" :value="$draft['area'] ?? ''" required
-                            maxlength="120" placeholder="e.g. Rice Plot A"
-                            help="Name this location so you can check it again—for example, Rice Plot A or Kalamansi Tree 5." />
+                            maxlength="120" placeholder="e.g. Corn Plot A"
+                            help="Name this location so you can check it again—for example, Corn Plot A or Eggplant Row 2." />
                         <x-input-field label="Observation date" name="observed_on" type="date" :value="$draft['observed_on'] ?? today()->toDateString()"
                             :max="today()->toDateString()" required />
                     </div>
@@ -85,10 +88,8 @@
                             'supported' => 'Possible condition',
                             'unclear' => 'Unclear submission',
                             'service-error' => 'Temporary service error',
-                            'outside' => 'Outside named demo coverage',
+                            'outside' => 'No supported reference',
                         ]"
-                            data-analysis-input />
-                        <x-select-field label="Demo category" name="demo_kind" :value="$draft['demo_kind'] ?? 'Disease'" :options="['Disease' => 'Disease', 'Pest' => 'Pest']"
                             data-analysis-input />
                     </div>
                 @endif
@@ -98,7 +99,7 @@
                     <x-alert type="error">{{ $message }}</x-alert>
                 @enderror
                 <x-button class="w-full" data-busy-label="Checking your photo…"><x-icon
-                        name="scan" />{{ !empty($draft['screen_error']) ? 'Retry check' : (($draft['mode'] ?? '') === 'demo' ? 'Show demo result' : 'Check for diseases & pests') }}</x-button>
+                        name="scan" />{{ !empty($draft['screen_error']) ? 'Retry check' : (($draft['mode'] ?? '') === 'demo' ? 'Show demo result' : 'Check for possible disease') }}</x-button>
                 <p class="my-3 text-center text-xs leading-6 text-stone-500">
                     {{ ($draft['mode'] ?? '') === 'demo' ? 'Demo result only. No Gemini request.' : 'Photo and symptoms are sent to Gemini. Results are preliminary.' }}
                 </p>
@@ -127,12 +128,12 @@
                         </ul>
                         <p class="mt-5 text-sm text-stone-500">A preliminary finding, not a confirmed diagnosis.</p>
                         @if (in_array($result['state'], ['UNCLEAR_IMAGE', 'UNCERTAIN', 'NOT_PLANT', 'CROP_MISMATCH']))
-                            <p class="mt-4 text-sm">Take a closer photo of the affected part or insect.</p><label
+                            <p class="mt-4 text-sm">Take a closer photo of the affected part.</p><label
                                 for="photo" class="btn btn-secondary mt-3 cursor-pointer">Take or choose another
                                 photo</label>
                         @endif
                     </section>
-                    <x-guidance :screening="$result" title="3 · Referenced care steps" />
+                    <x-guidance :screening="$result" title="3 · Decision support" />
                     <section class="panel">
                         <h2 class="mb-3 text-lg font-semibold">4 · Save and monitor</h2>
                         <p class="mb-5 text-sm leading-7 text-stone-600">Keep the original observation and this result,
@@ -148,7 +149,7 @@
                 <h2 class="mb-4 font-semibold">Photo checklist</h2>
                 <ul class="space-y-4 text-sm leading-7 text-stone-600">
                     <li>Keep the affected part in focus.</li>
-                    <li>For pests, include the insect and its damage.</li>
+                    <li>Use natural light so leaf markings are visible.</li>
                     <li>Use the same plant for follow-up photos.</li>
                 </ul>
             </section>
@@ -158,8 +159,12 @@
                 <details class="panel">
                     <summary class="cursor-pointer font-semibold">Try a sample</summary>
                     <p class="mt-3 text-sm leading-7 text-stone-600">Practice with labeled simulated results.</p>
-                    <form action="{{ route('demo.rice') }}" method="POST" class="mt-4">@csrf <x-button
-                            variant="secondary" class="w-full">Load rice example</x-button></form>
+                    @foreach (array_keys(config('cropshield.demo_samples')) as $crop)
+                        <form action="{{ route('demo.load', $crop) }}" method="POST" class="mt-3">
+                            @csrf
+                            <x-button variant="secondary" class="w-full">Load {{ strtolower($crop) }} example</x-button>
+                        </form>
+                    @endforeach
                 </details>
             @endif
             <form action="{{ route('draft.destroy') }}" method="POST"

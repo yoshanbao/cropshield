@@ -14,6 +14,6 @@ class CropCasePolicy
 
     public function update(User $user, CropCase $case): bool
     {
-        return $user->role !== 'admin' && $this->view($user, $case);
+        return $user->role !== 'admin' && array_key_exists($case->crop, config('cropshield.crops')) && $this->view($user, $case);
     }
 }

@@ -23,7 +23,7 @@ class CaseController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', $request->filled('from') ? 'after_or_equal:from' : 'nullable'],
         ]);
-        $query = CropCase::visibleTo($request->user());
+        $query = CropCase::visibleTo($request->user())->whereIn('crop', array_keys(config('cropshield.crops')));
         $due = (clone $query)->where('status', '!=', 'closed')->whereDate('next_follow_up', today())->count();
         $overdue = (clone $query)->where('status', '!=', 'closed')->whereDate('next_follow_up', '<', today())->count();
         $cases = $query->when($filters['crop'] ?? null, fn ($q, $v) => $q->where('crop', $v))
@@ -42,7 +42,7 @@ class CaseController extends Controller
     {
         $draft = $drafts->current($request->user()->id)->data;
 
-        return view('cases.create', ['draft' => $draft, 'result' => $draft['result'] ?? null, 'demoAvailable' => $request->user()->is_demo && DemoAccess::allowed($request)]);
+        return view('cases.create', ['draft' => $draft, 'result' => $drafts->resultFor($draft), 'demoAvailable' => $request->user()->is_demo && DemoAccess::allowed($request)]);
     }
 
     public function store(Request $request, DraftService $drafts)

@@ -36,7 +36,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/screenings', [ScreeningController::class, 'store'])->middleware('throttle:6,1')->name('screenings.store');
         Route::post('/draft', [DraftController::class, 'store'])->name('draft.store');
         Route::delete('/draft', [DraftController::class, 'destroy'])->name('draft.destroy');
-        Route::post('/demo/rice', [DraftController::class, 'demo'])->name('demo.rice');
+        Route::post('/demo/{crop}', [DraftController::class, 'demo'])->name('demo.load');
         Route::patch('/cases/{case}', [CaseController::class, 'update'])->name('cases.update');
         Route::post('/cases/{case}/observations', [ObservationController::class, 'store'])->name('observations.store');
     });

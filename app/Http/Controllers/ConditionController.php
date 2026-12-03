@@ -12,16 +12,18 @@ class ConditionController extends Controller
 {
     public function index()
     {
-        return view('admin.conditions.index', ['conditions' => Condition::orderBy('crop')->orderBy('name')->get()]);
+        return view('admin.conditions.index', ['conditions' => Condition::inProjectScope()->orderBy('crop')->orderBy('name')->get()]);
     }
 
     public function create()
     {
-        return view('admin.conditions.create', ['condition' => new Condition(['crop' => 'Rice', 'kind' => 'Disease', 'version' => '1.0', 'review_status' => 'Pending review'])]);
+        return view('admin.conditions.create', ['condition' => new Condition(['crop' => 'Corn', 'kind' => 'Disease', 'version' => '1.0', 'review_status' => 'Pending review'])]);
     }
 
     public function edit(Condition $condition)
     {
+        abort_unless(Condition::inProjectScope()->whereKey($condition->id)->exists(), 404);
+
         return view('admin.conditions.edit', compact('condition'));
     }
 
@@ -35,6 +37,8 @@ class ConditionController extends Controller
 
     public function update(Request $request, Condition $condition)
     {
+        abort_unless(Condition::inProjectScope()->whereKey($condition->id)->exists(), 404);
+
         $condition->update($this->validated($request));
 
         return redirect()->route('admin.conditions.index')->with('success', 'Guidance updated. Saved case guidance remains unchanged.');
@@ -43,7 +47,7 @@ class ConditionController extends Controller
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'crop' => ['required', Rule::in(array_keys(config('cropshield.crops')))], 'kind' => ['required', Rule::in(['Disease', 'Pest'])],
+            'crop' => ['required', Rule::in(array_keys(config('cropshield.crops')))], 'kind' => ['required', Rule::in(['Disease'])],
             'name' => ['required', 'string', 'max:160'], 'cues' => ['required', 'string', 'max:2500'],
             'care' => ['required', 'string', 'max:4000'], 'prevention' => ['required', 'string', 'max:4000'],
             'source' => ['required', 'string', 'max:200'], 'source_url' => ['required', 'url:http,https', 'max:1000'],
@@ -52,7 +56,7 @@ class ConditionController extends Controller
             'reviewed_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'enabled' => ['nullable', 'boolean'],
         ]);
         $data['enabled'] = $request->boolean('enabled');
-        $starter = in_array($request->route('condition')?->id, ['rice-blast', 'rice-blight', 'corn-rust']);
+        $starter = $request->route('condition')?->id === 'corn-rust';
         if ($data['review_status'] === 'Pilot reference' && ! $starter) {
             throw ValidationException::withMessages(['review_status' => 'Only the original starter entries may use Pilot reference.']);
         }

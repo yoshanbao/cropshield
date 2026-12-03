@@ -43,7 +43,7 @@ class CropShieldTest extends TestCase
 
     private function completeData(): array
     {
-        return [...$this->draftData(), 'crop' => 'Rice', 'area' => 'Test Plot A', 'symptoms' => 'Spots observed on leaves.', 'observed_on' => today()->toDateString(), 'sample_label' => 'Plant 01', 'intent' => 'monitor'];
+        return [...$this->draftData(), 'crop' => 'Corn', 'area' => 'Test Plot A', 'symptoms' => 'Spots observed on leaves.', 'observed_on' => today()->toDateString(), 'sample_label' => 'Plant 01', 'intent' => 'monitor'];
     }
 
     public function test_guests_cannot_open_protected_pages(): void
@@ -119,26 +119,49 @@ class CropShieldTest extends TestCase
 
     public function test_demo_result_draft_is_restored_and_immutable_after_save(): void
     {
-        $this->actingAs($this->worker())->post('/demo/rice')->assertRedirect();
+        $this->actingAs($this->worker())->post('/demo/Corn')->assertRedirect();
         $data = Draft::find('worker-1')->data;
         $this->post('/screenings', $data)->assertRedirect();
-        $this->get('/cases/create')->assertSee('Your screening result is ready')->assertSee('Demo result')->assertSee('Rice leaf blast');
+        $this->get('/cases/create')->assertSee('Your screening result is ready')->assertSee('Demo result')->assertSee('Corn common rust');
         $cached = Draft::find('worker-1')->data;
         $this->assertSame('MATCHED', $cached['result']['state']);
         $this->post('/cases', [...$cached, 'intent' => 'screened'])->assertRedirect();
         $case = CropCase::findOrFail($cached['submission_id']);
         $snapshot = $case->screening['guidance']['care'];
-        Condition::find('rice-blast')->update(['care' => 'Changed reference for future cases.']);
+        Condition::find('corn-rust')->update(['care' => 'Changed reference for future cases.']);
         $this->assertSame($snapshot, $case->fresh()->screening['guidance']['care']);
         $this->assertDatabaseMissing('drafts', ['user_id' => 'worker-1']);
     }
 
+    public function test_eggplant_sample_and_historical_rice_case_keep_their_crop_scope(): void
+    {
+        $this->actingAs($this->worker())->post('/demo/Eggplant')->assertRedirect();
+        $data = Draft::findOrFail('worker-1')->data;
+        $this->post('/screenings', [...$data, 'crop' => 'Corn'])->assertSessionHasErrors('crop');
+        $this->post('/screenings', $data)->assertRedirect();
+        $this->get('/cases/create')->assertOk()->assertSee('Eggplant Cercospora leaf spot');
+        $this->post('/cases', [...$data, 'intent' => 'screened'])->assertRedirect();
+
+        $legacy = CropCase::create([
+            'user_id' => 'worker-1', 'crop' => 'Rice', 'area' => 'Historical rice plot',
+            'observed_on' => today(), 'screening' => ['state' => 'NOT_SCREENED'],
+        ]);
+        $legacy->observations()->create([
+            'user_id' => 'worker-1', 'observed_on' => today(), 'symptoms' => 'Earlier field notes.',
+            'actions' => 'Observation recorded.', 'reported_change' => 'Unchanged',
+        ]);
+        $this->get('/cases')->assertOk()->assertDontSee('Historical rice plot');
+        $this->get(route('cases.show', $legacy))->assertOk()->assertSee('previous crop scope');
+        $this->get(route('cases.print', $legacy))->assertOk()->assertSee('Historical rice plot');
+        $this->patch(route('cases.update', $legacy), ['status' => 'monitoring'])->assertForbidden();
+    }
+
     public function test_changed_inputs_cannot_save_an_old_screening_result(): void
     {
-        $this->actingAs($this->worker())->post('/demo/rice');
+        $this->actingAs($this->worker())->post('/demo/Corn');
         $this->post('/screenings', Draft::find('worker-1')->data);
         $data = Draft::find('worker-1')->data;
-        $this->post('/cases', [...$data, 'crop' => 'Corn', 'intent' => 'screened'])->assertSessionHasErrors('screening');
+        $this->post('/cases', [...$data, 'symptoms' => 'A different symptom was entered.', 'intent' => 'screened'])->assertSessionHasErrors('screening');
         $this->assertDatabaseCount('crop_cases', 5);
     }
 
@@ -147,7 +170,7 @@ class CropShieldTest extends TestCase
         $this->actingAs($this->worker());
         $photo = Photo::create(['id' => (string) Str::uuid(), 'user_id' => 'worker-1', 'path' => 'restored.jpg', 'mime_type' => 'image/jpeg']);
         $data = [...$this->completeData(), 'photo_id' => $photo->id, 'scenario' => 'supported', 'demo_kind' => 'Disease'];
-        $data['result'] = app(ScreeningService::class)->resolve('Rice', ['state' => 'UNCERTAIN', 'conditionId' => '', 'observations' => ['No specific cause identified.']]);
+        $data['result'] = app(ScreeningService::class)->resolve('Corn', ['state' => 'UNCERTAIN', 'conditionId' => '', 'observations' => ['No specific cause identified.']]);
         $data['result_fingerprint'] = app(DraftService::class)->fingerprint($data);
         Draft::where('user_id', 'worker-1')->update(['data' => json_encode($data)]);
         unset($data['scenario'], $data['demo_kind'], $data['result'], $data['result_fingerprint']);
@@ -180,7 +203,7 @@ class CropShieldTest extends TestCase
 
     public function test_unclear_service_error_retry_and_outside_demo_can_be_monitored(): void
     {
-        $this->actingAs($this->worker())->post('/demo/rice');
+        $this->actingAs($this->worker())->post('/demo/Corn');
         $data = Draft::find('worker-1')->data;
         $this->post('/screenings', [...$data, 'scenario' => 'unclear']);
         $this->assertSame('UNCLEAR_IMAGE', Draft::find('worker-1')->data['result']['state']);
@@ -192,16 +215,16 @@ class CropShieldTest extends TestCase
         $this->assertArrayHasKey('screen_error', $retained);
         $this->post('/screenings', $retained);
         $this->assertSame('MATCHED', Draft::find('worker-1')->data['result']['state']);
-        $this->post('/screenings', [...$data, 'crop' => 'Okra', 'scenario' => 'outside']);
+        $this->post('/screenings', [...$data, 'scenario' => 'outside']);
         $outside = Draft::find('worker-1')->data;
         $this->assertSame('COVERAGE_LIMITED', $outside['result']['state']);
         $this->post('/cases', [...$outside, 'intent' => 'screened'])->assertRedirect();
-        $this->assertDatabaseHas('crop_cases', ['id' => $outside['submission_id'], 'crop' => 'Okra']);
+        $this->assertDatabaseHas('crop_cases', ['id' => $outside['submission_id'], 'crop' => 'Corn']);
     }
 
     public function test_followup_requires_chronology_and_actions_and_keeps_original(): void
     {
-        $case = CropCase::find('CS-DEMO-001');
+        $case = CropCase::find('CS-DEMO-CORN-001');
         $initial = $case->observations->first()->symptoms;
         $this->actingAs($this->worker());
         $data = ['observation_id' => (string) Str::uuid(), 'revision' => 0, 'observed_on' => today()->toDateString(), 'symptoms' => 'Same leaf checked again.', 'actions' => 'No action taken.', 'reported_change' => 'Unchanged', 'demo_photo' => 1];
@@ -217,7 +240,7 @@ class CropShieldTest extends TestCase
 
     public function test_status_closure_requires_reason_and_cannot_silently_overwrite(): void
     {
-        $case = CropCase::find('CS-DEMO-001');
+        $case = CropCase::find('CS-DEMO-CORN-001');
         $this->actingAs($this->worker());
         $this->patch(route('cases.update', $case), ['revision' => 0, 'status' => 'closed'])->assertSessionHasErrors('reason');
         $this->patch(route('cases.update', $case), ['revision' => 0, 'status' => 'closed', 'reason' => 'Monitoring period completed.'])->assertRedirect();
@@ -231,7 +254,7 @@ class CropShieldTest extends TestCase
 
     public function test_assignment_gives_a_worker_access_and_admin_can_create_roles(): void
     {
-        $case = CropCase::find('CS-DEMO-001');
+        $case = CropCase::find('CS-DEMO-CORN-001');
         $this->actingAs(User::find('owner'))->patch(route('cases.update', $case), ['revision' => 0, 'status' => 'monitoring', 'assigned_workers' => ['worker-2']])->assertRedirect();
         $this->actingAs(User::find('worker-2'))->get(route('cases.show', $case))->assertOk();
         $this->actingAs(User::find('admin'))->post('/admin/users', ['name' => 'Test owner', 'email' => 'owner@example.test', 'role' => 'owner', 'password' => 'OwnerExample123!', 'password_confirmation' => 'OwnerExample123!'])->assertRedirect(route('admin.users.index'));
@@ -255,7 +278,7 @@ class CropShieldTest extends TestCase
     public function test_guidance_validates_sources_and_review_before_enabling(): void
     {
         $this->actingAs(User::find('admin'));
-        $entry = Condition::find('rice-blast');
+        $entry = Condition::find('corn-rust');
         $data = [...$entry->only(['crop', 'kind', 'name', 'cues', 'care', 'prevention', 'source', 'source_url', 'version']), 'review_status' => 'Source checked', 'reviewed_on' => today()->toDateString(), 'enabled' => 1];
         $this->put(route('admin.conditions.update', $entry), [...$data, 'source_url' => 'javascript:alert(1)'])->assertSessionHasErrors('source_url');
         $this->put(route('admin.conditions.update', $entry), [...$data, 'review_status' => 'Pending review'])->assertSessionHasErrors('enabled');
@@ -265,13 +288,13 @@ class CropShieldTest extends TestCase
     public function test_gemini_response_matches_only_enabled_conditions_for_the_selected_crop(): void
     {
         $service = app(ScreeningService::class);
-        $wrong = $service->resolve('Rice', ['state' => 'MATCHED', 'conditionId' => 'corn-rust', 'observations' => ['Visible markings.']]);
+        $wrong = $service->resolve('Eggplant', ['state' => 'MATCHED', 'conditionId' => 'corn-rust', 'observations' => ['Visible markings.']]);
         $this->assertSame('UNCERTAIN', $wrong['state']);
         $this->assertArrayNotHasKey('guidance', $wrong);
-        $right = $service->resolve('Rice', ['state' => 'MATCHED', 'conditionId' => 'rice-blast', 'observations' => ['Visible markings.']]);
-        $this->assertSame('rice-blast', $right['guidance']['id']);
+        $right = $service->resolve('Corn', ['state' => 'MATCHED', 'conditionId' => 'corn-rust', 'observations' => ['Visible markings.']]);
+        $this->assertSame('corn-rust', $right['guidance']['id']);
         $this->expectException(RuntimeException::class);
-        $service->resolve('Rice', ['state' => 'MATCHED', 'observations' => str_repeat('x', 100)]);
+        $service->resolve('Corn', ['state' => 'MATCHED', 'observations' => str_repeat('x', 100)]);
     }
 
     public function test_live_transport_sends_image_server_side_and_stops_at_quota_errors(): void
@@ -280,12 +303,12 @@ class CropShieldTest extends TestCase
         $photo = Photo::create(['id' => (string) Str::uuid(), 'user_id' => 'worker-1', 'path' => 'test.jpg', 'mime_type' => 'image/jpeg']);
         Storage::disk('local')->put('test.jpg', UploadedFile::fake()->image('leaf.jpg')->getContent());
         Http::preventStrayRequests();
-        Http::fakeSequence()->push(['candidates' => [['content' => ['parts' => [['text' => json_encode(['state' => 'MATCHED', 'conditionId' => 'rice-blast', 'observations' => ['Spots visible.']])]]]]]], 200)->push([], 429);
-        $result = app(ScreeningService::class)->screen(['crop' => 'Rice', 'symptoms' => 'Spots.', 'mode' => 'live', 'photo_id' => $photo->id]);
+        Http::fakeSequence()->push(['candidates' => [['content' => ['parts' => [['text' => json_encode(['state' => 'MATCHED', 'conditionId' => 'corn-rust', 'observations' => ['Spots visible.']])]]]]]], 200)->push([], 429);
+        $result = app(ScreeningService::class)->screen(['crop' => 'Corn', 'symptoms' => 'Spots.', 'mode' => 'live', 'photo_id' => $photo->id]);
         $this->assertSame('MATCHED', $result['state']);
         Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-placeholder-key') && isset($request['contents'][0]['parts'][1]['inlineData']['data']));
         try {
-            app(ScreeningService::class)->screen(['crop' => 'Rice', 'symptoms' => 'Spots.', 'mode' => 'live', 'photo_id' => $photo->id]);
+            app(ScreeningService::class)->screen(['crop' => 'Corn', 'symptoms' => 'Spots.', 'mode' => 'live', 'photo_id' => $photo->id]);
             $this->fail('A quota error should stop screening.');
         } catch (RuntimeException $error) {
             $this->assertStringContainsString('quota', $error->getMessage());

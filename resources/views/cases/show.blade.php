@@ -15,10 +15,13 @@
                 · PRACTICE RECORD
             @endif
         </p>
-        <h1 class="page-title mt-2">{{ config('cropshield.crops')[$case->crop] }}</h1>
+        <h1 class="page-title mt-2">{{ config('cropshield.crops')[$case->crop] ?? $case->crop }}</h1>
         <p class="mt-2 text-stone-600">{{ $case->area }} · {{ $case->sample_label }}</p>
     </div><x-badge :tone="$case->status === 'open' ? 'amber' : 'blue'">{{ ucfirst($case->status) }}</x-badge>
 </div>
+@if (!array_key_exists($case->crop, config('cropshield.crops')))
+    <x-alert>This case is from the previous crop scope. Its history and print summary are available.</x-alert>
+@endif
 <x-alert type="info">Screening is preliminary. Status records whether this case is open, being monitored, or
     closed.</x-alert>
 <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -63,10 +66,10 @@
                     @error('photo')
                         <p class="mb-4 text-sm text-red-700">{{ $message }}</p>
                     @enderror
-                    @if ($case->sample && $case->crop === 'Rice' && auth()->user()->is_demo)
+                    @if ($case->sample && isset(config('cropshield.demo_samples')[$case->crop]) && auth()->user()->is_demo)
                         <label class="mb-5 flex items-start gap-3 text-sm leading-6"><input type="checkbox"
                                 name="demo_photo" value="1" class="mt-1 h-5 w-5"
-                                @checked(old('demo_photo'))>Use the labeled later rice illustration for this demo
+                                @checked(old('demo_photo'))>Use the labeled later {{ strtolower($case->crop) }} illustration for this demo
                             follow-up.</label>
                     @endif
                     <x-button>Save follow-up</x-button>
@@ -199,7 +202,7 @@
             </p>
         @endforeach
     </section>
-    <x-guidance :screening="$case->screening" />
+    <x-guidance :screening="$case->screening" title="Decision support" />
 </aside>
 </div>
 </x-layout>

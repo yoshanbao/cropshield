@@ -13,7 +13,7 @@
     <dl class="mb-7 grid gap-4 text-sm sm:grid-cols-2">
         <div>
             <dt class="font-semibold">Crop and location</dt>
-            <dd>{{ config('cropshield.crops')[$case->crop] }} · {{ $case->area }} · {{ $case->sample_label }}</dd>
+            <dd>{{ config('cropshield.crops')[$case->crop] ?? $case->crop }} · {{ $case->area }} · {{ $case->sample_label }}</dd>
         </div>
         <div>
             <dt class="font-semibold">Original observation</dt>

@@ -1,6 +1,7 @@
 @props(['condition'])
 <div class="grid gap-x-5 md:grid-cols-2"><x-select-field label="Crop" name="crop" :options="config('cropshield.crops')" :value="$condition->crop"
-        required /><x-select-field label="Category" name="kind" :options="['Disease' => 'Disease', 'Pest' => 'Pest']" :value="$condition->kind" required /></div>
+        required /></div>
+<input type="hidden" name="kind" value="Disease">
 <x-input-field label="Condition name" name="name" :value="$condition->name" required maxlength="160" /><x-input-field
     label="Visible symptoms" name="cues" type="textarea" :value="$condition->cues" required maxlength="2500" /><x-input-field
     label="Management information" name="care" type="textarea" :value="$condition->care" required

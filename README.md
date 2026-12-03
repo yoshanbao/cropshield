@@ -1,8 +1,14 @@
-# CropShield: A Web-Based Crop Disease Screening and Monitoring System
+# CropShield: Application Crop Monitoring and Screening with Decision Support
 
-CropShield helps the owners and workers of Ja-ron Fish Farm in Solana, Cagayan screen possible crop diseases and pests using photographs and visible symptoms. It links preliminary findings to referenced guidance and keeps dated observations for the same plant or crop area.
+CropShield helps the owners and workers of Ja-ron Fish Farm in Solana, Cagayan screen corn and eggplant for possible disease using photos and visible symptoms. It supports care decisions through cited management and prevention guidance, dated observations, photo comparisons, and follow-up plans.
 
-This is an early capstone prototype built with **Laravel 13, PHP, Blade components, Tailwind CSS, Vite, Eloquent, and MySQL**. The application now uses native Laravel routes, controllers, models, migrations, validation, and session authentication.
+The current prototype is a **responsive Laravel website** for mobile and desktop browsers. It uses Laravel 13, PHP, Blade, Tailwind CSS, Vite, Eloquent, and MySQL. The revised capstone targets a future mobile and desktop application.
+
+## Scope revision
+
+The prototype now focuses on **corn (mais)** and **eggplant (talong)**. Decision support combines preliminary screening with source-linked management and prevention guidance, follow-up dates, and photo comparison. Named pest identification is outside the active scope.
+
+[Download the V7 scope and prototype update (Word)](docs/CropShield_V7_Scope_and_Prototype_Updates.docx). It records the title, crop, and platform changes and provides revised Scope and Limitations wording for the manuscript.
 
 ## Group members
 
@@ -15,7 +21,7 @@ This is an early capstone prototype built with **Laravel 13, PHP, Blade componen
 |---|---|---|
 | Worker | `/worker` | Submit crop observations; screen photos; save and update own or assigned cases; add follow-ups and print summaries. |
 | Owner | `/owner` | Review farm cases; assign workers; record follow-ups and update case plans. |
-| Administrator | `/admin` | Create accounts, manage user access, and maintain the disease/pest guidance library. |
+| Administrator | `/admin` | Create accounts, manage user access, and maintain the disease guidance library. |
 
 Public registration creates a **worker**. Only an authenticated administrator can create owner or admin accounts. Users log out through the account menu. Logged-out users are redirected to `/login`; visiting another role's landing page returns a 403 access page. Shared case routes also check record ownership and assignments on the server. There is no expert verification workflow.
 
@@ -87,11 +93,11 @@ Seeding resets only the four labeled demo accounts. It does not overwrite real-u
 1. Introduce the farm, the crop screening/monitoring problem, and the three roles.
 2. Log in as each seeded role, show its landing page, and log out between accounts.
 3. While logged out, type `/owner`; show the login redirect. As a worker, type `/admin`; show the 403 page.
-4. As a demo worker, open **Try a sample → Load rice example → Show demo result**. Explain that the result is preliminary and simulated.
-5. Save the case, open **Add follow-up**, enter later symptoms/actions/change, and select the labeled later rice illustration. Save, compare the photos, and open **Print summary**.
+4. As a demo worker, open **Try a sample → Load corn example (or Load eggplant example) → Show demo result**. Explain that the result is preliminary and simulated.
+5. Save the case, open **Add follow-up**, enter later symptoms/actions/change, and select the labeled later crop illustration. Save, compare the photos, and open **Print summary**.
 6. Log in as owner to review the case and schedule a follow-up. Log in as admin to show **User access → Create user** and the referenced condition library.
 7. Demonstrate validation with missing symptoms or a closing status without a reason. Show the field errors and retained details.
-8. Start another sample and select **Temporary service error**. Submit, then use **Retry check**. Select **Unclear submission** to show the retake action. Use **Outside named demo coverage** with another crop to save an observation without unsupported guidance.
+8. Start another sample and select **Temporary service error**. Submit, then use **Retry check**. Select **Unclear submission** to show the retake action. Use **No supported reference** to save a corn or eggplant observation for monitoring when no reference matches.
 9. Walk through the files below. Each group member should be able to explain the relevant controller, middleware, model relationship, and Blade form.
 
 ## Coding style from the Blade components lesson
@@ -127,51 +133,15 @@ The interface uses anonymous components in `resources/views/components/`, matchi
 
 ## Website screenshots
 
-These show the **Laravel/Blade version**. They were captured using an isolated MySQL database containing only synthetic accounts and practice records. The leaf images are labeled illustrations, and the screening shown is simulated.
-
-### 1. Login
-
-![Laravel login page with email/password fields and worker registration](docs/screenshots/01-login-desktop.png)
-
-Email/password login opens the appropriate role workspace. Worker registration is available here; owner and admin creation is restricted to an authenticated administrator.
-
-### 2. Mobile crop entry
-
-<img src="docs/screenshots/02-check-crop-mobile.png" alt="Laravel mobile form with photo selection, crop choice, required observation fields, location help, and bottom navigation" width="360" />
-
-The phone form keeps clear labels and location help. Optional details are collapsed, and the navigation exposes the main tasks.
-
-### 3. Preliminary result
-
-![Laravel simulated rice screening with visible evidence, referenced guidance, and saving action](docs/screenshots/03-preliminary-result.png)
-
-The result follows **Possible condition → Visible evidence → Referenced care steps → Save and monitor**. It is not a confirmed diagnosis.
-
-### 4. Owner's farm cases
-
-![Laravel farm-case list showing sample records, follow-up reminders, statuses, and follow-up actions](docs/screenshots/04-owner-farm-cases.png)
-
-Owners review cases with thumbnails, the latest reported change, and follow-up reminders. The records shown are synthetic.
-
-### 5. Compare and monitor
-
-![Laravel practice case comparing first and later illustrative photos with dated observations and actions](docs/screenshots/05-case-photo-comparison.png)
-
-The worker saved a case and follow-up to MySQL before capture. Dates, symptoms, actions, and reported change stay attached to each observation. **Print summary** opens the complete printable record.
-
-### 6. Administration
-
-![Laravel administrator guidance library with source links, content status, and editing controls](docs/screenshots/06-admin-condition-library.png)
-
-Administrators maintain reference content and user access. Content review status does not mean an expert verified a crop case.
+The files in `docs/screenshots/` are historical images of the earlier Laravel prototype. Use the current website to demonstrate the corn and eggplant workflow.
 
 ## Crop coverage and screening
 
-Recording and monitoring support **mais, kalamansi, okra, talong, sili, kamote, suha, and rice**. The starter library contains 17 source-linked entries: 9 diseases and 8 pests. It includes rice leaf blast, rice bacterial leaf blight, and corn common rust, plus the later source-linked crop/pest additions.
+New cases, active monitoring, and screening cover **mais (corn)** and **talong (eggplant)**. The starter library includes **corn common rust** and **eggplant Cercospora leaf spot**. The active guide and screening only use eligible disease references for those crops. Existing cases from other crops are available through saved case links as read-only history.
 
 Live Gemini requests run entirely in PHP and use the actual private uploaded photo and symptoms. Output is validated against enabled condition IDs for the selected crop. The model cannot supply management advice; that comes from the matched database entry. Unclear, normal-looking, unsupported, mismatched, and non-plant submissions receive no invented condition-specific guidance. A configured free API can still encounter quota or service limits; drafts remain available for retry or monitoring.
 
-Sources and limitations are stored in `database/data/conditions.json` and in the database. They include PhilRice, CABI, government agriculture departments, university extension services, and the World Vegetable Center. The team must evaluate screening accuracy using suitable field data; the prototype tests and illustrations do not establish diagnostic accuracy or treatment effectiveness.
+Sources and limitations are stored in `database/data/conditions.json` and in the database. The current entries cite the Pacific Northwest Pest Management Handbooks and the National Horticulture Board of India. Their limitations describe local applicability. The team must evaluate screening accuracy using suitable field data; the prototype tests and illustrations do not establish diagnostic accuracy or treatment effectiveness.
 
 ## Existing-project migration
 

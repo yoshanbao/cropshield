@@ -5,8 +5,7 @@
         <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h2 class="text-xl font-semibold">Crop conditions</h2>
-                <p class="mt-2 text-sm text-stone-500">{{ $conditions->count() }} entries · Enabled references support
-                    disease and pest screening.</p>
+                <p class="mt-2 text-sm text-stone-500">{{ $conditions->count() }} disease references for corn and eggplant.</p>
             </div><x-button :href="route('admin.conditions.create')"><x-icon name="plus" />Add condition</x-button>
         </div>
         @forelse ($conditions as $condition)

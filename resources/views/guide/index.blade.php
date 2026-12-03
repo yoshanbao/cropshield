@@ -1,10 +1,9 @@
 <x-layout title="Crop guide">
     <h1 class="page-title">Crop guide</h1>
-    <p class="mt-2 mb-6 text-stone-600">Disease and pest references for the farm's eight crops.</p>
+    <p class="mt-2 mb-6 text-stone-600">Source-linked disease guidance for corn and eggplant.</p>
     <form action="{{ route('guide.index') }}" method="GET" class="panel mb-6">
-        <div class="grid gap-x-5 md:grid-cols-3"><x-select-field label="Crop" name="crop" :options="config('cropshield.crops')"
-                :value="$filters['crop'] ?? ''" placeholder="All crops" /><x-select-field label="Category" name="kind"
-                :options="['Disease' => 'Disease', 'Pest' => 'Pest']" :value="$filters['kind'] ?? ''" placeholder="Diseases and pests" /><x-input-field
+        <div class="grid gap-x-5 md:grid-cols-2"><x-select-field label="Crop" name="crop" :options="config('cropshield.crops')"
+                :value="$filters['crop'] ?? ''" placeholder="All crops" /><x-input-field
                 label="Search conditions" name="search" :value="$filters['search'] ?? ''" maxlength="100" /></div><x-button
             variant="secondary">Search guide</x-button>
     </form>

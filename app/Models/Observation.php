@@ -37,6 +37,12 @@ class Observation extends Model
             return route('photos.show', $this->photo_id);
         }
 
-        return in_array($this->sample_photo, ['demo-rice-first.svg', 'demo-rice-later.svg', 'demo-okra-first.svg']) ? asset('images/'.$this->sample_photo) : null;
+        $samples = ['demo-rice-first.svg', 'demo-rice-later.svg', 'demo-okra-first.svg'];
+        foreach (config('cropshield.demo_samples') as $sample) {
+            $samples[] = $sample['first'];
+            $samples[] = $sample['later'];
+        }
+
+        return in_array($this->sample_photo, $samples, true) ? asset('images/'.$this->sample_photo) : null;
     }
 }

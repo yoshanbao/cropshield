@@ -4,9 +4,8 @@
             <a href="{{ route('login') }}" class="mb-12 flex items-center gap-3 text-3xl font-bold"><span
                     class="brand-mark"><x-icon class="h-7 w-7" /></span>CropShield</a>
             <p class="mb-3 text-sm text-stone-500">Ja-ron Fish Farm · Solana, Cagayan</p>
-            <h1 class="mb-4 text-4xl leading-tight font-bold">Crop screening<br>and monitoring.</h1>
-            <p class="mb-8 max-w-md leading-8 text-stone-600">Check a possible disease or pest, then keep later
-                observations in the same case.</p>
+            <h1 class="mb-4 text-4xl leading-tight font-bold">{{ config('cropshield.title') }}</h1>
+            <p class="mb-8 max-w-md leading-8 text-stone-600">Screen corn or eggplant for possible disease, review referenced guidance, and track follow-ups.</p>
             <dl class="space-y-5 text-sm">
                 <div class="border-t border-stone-200 pt-4">
                     <dt class="font-semibold">Workers</dt>
@@ -28,6 +27,7 @@
             <h2 class="text-2xl font-bold">Log in to CropShield</h2>
             <p class="mt-3 mb-6 text-sm leading-7 text-stone-600">Use the email and password assigned to your account.
             </p>
+            <p class="mb-5 text-sm text-stone-600 md:hidden">Corn and eggplant monitoring, screening, and decision support.</p>
             <form action="{{ route('login.store') }}" method="POST">
                 @csrf
                 <x-input-field label="Email" name="email" type="email" autocomplete="username" required
