@@ -22,4 +22,4 @@ Use the [local demo accounts](../README.md#local-demo-accounts) to switch betwee
 
 ## Backup images
 
-The [screenshot archive](screenshots/README.md) shows the earlier Laravel prototype. For the current scope, demonstrate the site or capture fresh screenshots from the corn or eggplant workflow.
+Open the [visual demo](visual-demo.md) for current corn and eggplant screenshots. The [screenshot archive](screenshots/README.md) covers the earlier Laravel prototype.

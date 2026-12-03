@@ -2,7 +2,7 @@
 
 [Documentation index](../README.md)
 
-These screenshots show the earlier Laravel prototype. Some screens show the former crop scope. The [current demo guide](../demo.md) covers corn and eggplant.
+These screenshots show the earlier Laravel prototype. Some screens show the former crop scope. The [current visual demo](../visual-demo.md) shows the corn and eggplant prototype.
 
 1. [Login](01-login-desktop.png)
 2. [Mobile crop entry form](02-check-crop-mobile.png)

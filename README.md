@@ -11,7 +11,8 @@ Workers record crop photos and symptoms, review a preliminary finding with refer
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Demo walkthrough](docs/demo.md)
+- [Visual demo with screenshots](docs/visual-demo.md)
+- [Run the demo locally](docs/demo.md)
 - [Technical guide](docs/technical-guide.md)
 - [V7 scope and prototype revision (.docx)](docs/CropShield_V7_Scope_and_Prototype_Updates.docx)
 
